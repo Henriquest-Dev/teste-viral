@@ -8,7 +8,7 @@ import {themes} from './themes.js';
 import {thumbGeometry,thumbMaterial,tipAt,skins} from './thumb.js';
 
 const q=new URLSearchParams(location.search), T=themes[q.get('theme')]||themes.neon,dream=T.dream;
-const {notes,messages,TUT_END,END,DROP,PEAK,CARD}=await import(`./songs/${T.song}.js`);
+const {notes,messages,TUT_END,END,DROP,PEAK,PEAK2=1e9,CARD}=await import(`./songs/${T.song}.js`);
 const bands=await fetch(`src/songs/${T.song}.bands.json`).then(x=>x.ok?x.json():null).catch(()=>null);
 const W=1080,H=1920,SPEED=T.speed,FAR=-12.8,BPM=+q.get('bpm')||T.bpm,B=60/BPM;
 const chart=notes.map(n=>({...n,t:n.b*B,d:n.d*B}));
@@ -109,7 +109,7 @@ if(T.rave){const GAP=2*B*SPEED,NG=Math.ceil(26/GAP);
 if(T.xmas){
  const vs=`varying vec2 v;varying vec3 n,e;varying float d;void main(){v=uv;vec4 m=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);e=normalize(-m.xyz);d=-m.z;gl_Position=projectionMatrix*m;}`;
  const treeM=k=>new THREE.ShaderMaterial({transparent:true,uniforms:{t:clock,beat,en,s:{value:k},o:{value:1},c:{value:col(k%2?'L':'R')}},vertexShader:vs,fragmentShader:`uniform float t,beat,en,s,o;uniform vec3 c;varying vec2 v;varying vec3 n,e;
-  float h(float x){return fract(sin(x*91.7)*4375.5);}void main(){float f=pow(1.-abs(dot(normalize(n),e)),2.);vec3 k=vec3(.004,.05,.03)*(1.+2.*max(0.,n.x*.3+n.y))+vec3(.05,.9,.45)*f*.5*(.5+beat);
+  float h(float x){return fract(sin(x*91.7)*4375.5);}void main(){float f=pow(clamp(1.-abs(dot(normalize(n),e)),0.,1.),2.);vec3 k=vec3(.004,.05,.03)*(1.+2.*max(0.,n.x*.3+n.y))+vec3(.05,.9,.45)*f*.5*(.5+beat);
   float edge=exp(-v.y/.035);k+=mix(vec3(.6,1.,.8),vec3(1.),beat)*edge*(.5+.6*beat);
   float y=v.y*3.2+v.x*1.;float row=floor(y);vec2 g=vec2(fract(v.x*11.+row*.37)-.5,(fract(y)-.5)*1.1);float id=floor(v.x*11.+row*.37)+row*13.+s*7.;float r=length(g);
   vec3 b=h(id)<.34?vec3(1.,.12,.2):h(id)<.67?vec3(1.,.7,.15):vec3(.25,.75,1.);float on=.35+.9*step(.5,fract(h(id+3.)+floor(t*5.)*.5))*(.5+beat);
@@ -225,7 +225,7 @@ function hud(t){
 }
 export function render(t){
  clock.value=t;const bn=t/B,bp=bn%1;beat.value=Math.exp(-bp*5);ph.value=bp;
- en.value=bn<DROP?.3+.3*bn/DROP:bn<CARD?(bn<PEAK?.85:1.1):.7;flash.value=Math.max(...[DROP,PEAK].map(x=>bn>=x?Math.exp(-(bn-x)*1.6):0));
+ en.value=bn<DROP?.3+.3*bn/DROP:bn<CARD?(bn<PEAK?.85:1.1):.7;flash.value=Math.max(...[DROP,PEAK,PEAK2].map(x=>bn>=x?Math.exp(-(bn-x)*1.6):0));
  if(bands){const f=Math.min(bands.length-1.001,t*30),i=Math.floor(f),k=f-i;for(let j=0;j<NB;j++)bandTex.image.data[j*4]=bands[i][j]*(1-k)+bands[i+1][j]*k;bandTex.needsUpdate=true}
  movers.forEach(f=>f(t));
  cam.position.copy(camBase);cam.position.y-=beat.value*T.kick;cam.position.x=Math.sin(t*.6)*.06;cam.lookAt(0,1.0,-3.2);{const k=en.value*(T.rave||0)*(T.xmas?1:.4);cam.rotateZ(Math.sin(Math.PI*bn/2)*.02*k);cam.fov=50-beat.value*.9*k-flash.value*4*(T.rave?1:0);cam.updateProjectionMatrix()}
