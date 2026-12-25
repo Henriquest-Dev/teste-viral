@@ -1,7 +1,7 @@
 // b em batidas, lane 0-3, h = polegar (L/R), d = duração em batidas (tecla de segurar)
 // Mapa de demonstração; será trocado pelo mapa da música.
 const n=(b,lane,h,d=0)=>({b,lane,h,d});
-export const TUT_END=9; // fim do tutorial, em batidas
+export const DROP=9, PEAK=20, CARD=99, TUT_END=9; // fim do tutorial, em batidas
 export const END=32;
 export const notes=[
  n(3,1,'L'),n(4,2,'R'),n(5,1,'L'),n(6,2,'R'),n(8,0,'L'),n(8,3,'R'),
