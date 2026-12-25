@@ -72,5 +72,6 @@ export function thumbMaterial(env,rim,mirror){
    float fe=pow(fr,1.9),nearTip=exp(-vP.z*.9);outgoingLight+=rim*fe*(.22+.55*hit*nearTip)*(1.-.5*vNail);
    float under=smoothstep(.1,-.8,normal.y)*smoothstep(1.4,0.,vP.z);outgoingLight+=rim*under*(.02+.16*hit);
    float pale=vNail*press*smoothstep(.35,.7,vP.z);outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.05,.88,.86),pale);}
-   #include <opaque_fragment>`)};
+   if(any(isnan(outgoingLight))||any(isinf(outgoingLight)))outgoingLight=vec3(0.);outgoingLight=clamp(outgoingLight,0.,2.5);
+#include <opaque_fragment>`)};
  m.userData.U=U;return m;}
