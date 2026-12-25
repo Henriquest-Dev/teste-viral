@@ -110,7 +110,7 @@ if(T.xmas){
  const vs=`varying vec2 v;varying vec3 n,e;varying float d;void main(){v=uv;vec4 m=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);e=normalize(-m.xyz);d=-m.z;gl_Position=projectionMatrix*m;}`;
  const treeM=k=>new THREE.ShaderMaterial({transparent:true,uniforms:{t:clock,beat,en,s:{value:k},o:{value:1},c:{value:col(k%2?'L':'R')}},vertexShader:vs,fragmentShader:`uniform float t,beat,en,s,o;uniform vec3 c;varying vec2 v;varying vec3 n,e;
   float h(float x){return fract(sin(x*91.7)*4375.5);}void main(){float f=pow(clamp(1.-abs(dot(normalize(n),e)),0.,1.),2.);vec3 k=vec3(.004,.05,.03)*(1.+2.*max(0.,n.x*.3+n.y))+vec3(.05,.9,.45)*f*.5*(.5+beat);
-  float edge=exp(-v.y/.035);k+=mix(vec3(.6,1.,.8),vec3(1.),beat)*edge*(.5+.6*beat);
+  float edge=exp(-clamp(v.y,0.,1.)/.035);k+=mix(vec3(.6,1.,.8),vec3(1.),beat)*edge*(.5+.6*beat);
   float y=v.y*3.2+v.x*1.;float row=floor(y);vec2 g=vec2(fract(v.x*11.+row*.37)-.5,(fract(y)-.5)*1.1);float id=floor(v.x*11.+row*.37)+row*13.+s*7.;float r=length(g);
   vec3 b=h(id)<.34?vec3(1.,.12,.2):h(id)<.67?vec3(1.,.7,.15):vec3(.25,.75,1.);float on=.35+.9*step(.5,fract(h(id+3.)+floor(t*5.)*.5))*(.5+beat);
   k+=b*(smoothstep(.2,.1,r)*1.5+exp(-r*6.)*.5)*on*(1.-v.y*.6);gl_FragColor=vec4(k,o);}`});
