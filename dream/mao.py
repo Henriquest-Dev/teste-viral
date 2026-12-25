@@ -48,7 +48,7 @@ def build(fl,tb,child=False,vox=.0011,forearm=.20,veins=True):
             m_=(MCP[i]+MCP[i+1])/2;e,_=sdcap(P,m_+np.array((0,-.012,-.005)),m_+np.array((0,.006,-.0065)),.0085*fat,.0058*fat);d=smin(d,e,.008)
         # antebraço
         e,_=sdcap(P,np.array((0,.012,-.002)),np.array((0,-.065,0)),.0245*fat,.0238*fat,(np.array((0,0,1.)),.70));d=smin(d,e,.020)
-        e,_=sdcap(P,np.array((0,-.05,0)),np.array((.004,-forearm-.05,0)),.0236*fat,.039*fat,(np.array((0,0,1.)),.84));d=smin(d,e,.03)
+        e,_=sdcap(P,np.array((0,-.05,0)),np.array((.004,-forearm-.05,0)),.0236*fat,(.0255 if child else .039)*fat,(np.array((0,0,1.)),.84));d=smin(d,e,.03)
         e,_=sdcap(P,np.array((.020,-.012,.006)),np.array((.020,-.016,.006)),.0075,.0075);d=smin(d,e,.010)
         # dedos
         for i,(L,U) in enumerate(J):

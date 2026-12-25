@@ -42,9 +42,9 @@ def flies(img,sh,tt,cp,dep):
     h,w=img.shape[:2];p,R,l=cp;ce=np.array([(.40,.99,.50),(-.95,2.05,.12),(.05,2.45,.2)]) if sh in'ABCD' else np.array([(.1,5.6,.6),(-.4,5.5,.9),(.3,5.2,.7)])
     for i in range(8):
         def P(q):return ce[i%3]+np.array([math.sin(q*5.1+i*2)*.12+math.sin(q*13+i)*.05,math.cos(q*4.3+i*3)*.12+math.sin(q*11+i*5)*.05,.10+.08*math.sin(q*6.7+i)+.03*math.sin(q*17+i)])
-        a=P(tt);b=P(tt-.018);x,y,z=proj(np.array([a,b]),p,R,l,w,h)
+        a=P(tt);b=P(tt-.009);x,y,z=proj(np.array([a,b]),p,R,l,w,h)
         if z.min()<.15 or not(0<x[0]<w-1 and 0<y[0]<h-1) or dep[int(y[0]),int(x[0])]<z[0]:continue
-        m=np.zeros((h,w),np.uint8);cv2.line(m,(int(x[0]*16),int(y[0]*16)),(int(x[1]*16),int(y[1]*16)),255,max(1,int(round(h*.0022/z[0]))),cv2.LINE_AA,4);img=img*(1-m[...,None]/255.*.85)
+        m=np.zeros((h,w),np.uint8);cv2.line(m,(int(x[0]*16),int(y[0]*16)),(int(x[1]*16),int(y[1]*16)),255,max(1,int(round(h*.0012/z[0]))),cv2.LINE_AA,4);img=img*(1-m[...,None]/255.*.85)
     return img
 FOC=dict(A=(1.6,.6),B=(.78,2.2),C=(.35,1.0),D=(2.,.5),E=(5.,.35),F=(3.5,.4),G=(.75,.9),H=(.85,1.5),I=(7.2,.6),J=(5,.35),K=(.72,1.7))
 def frame(i):
@@ -60,7 +60,7 @@ def frame(i):
     if has:
         L=cv2.imread(lf+'.png',cv2.IMREAD_UNCHANGED).astype(np.float32);al=L[...,3:]/255;c=lin(L[...,:3])
         # a neblina do campo também cobre as figuras ao longe
-        if sh=='I':c=c*.80+np.array((.10,.22,.55),np.float32)*.13
+        if sh=='I':c=c*.55+np.array((.10,.22,.55),np.float32)*.03
         img=img*(1-al)+c*al
     if sh in'ABCDFGK':img=flies(img,sh,tt,cp,dep) if sh in'ABCDG' else img
     if os.environ.get('RAW'):return np.clip(img,0,1)**(1/2.2)*255
@@ -76,7 +76,7 @@ def look(img,sh,t,tt,i):
     sm=cv2.resize(img,(W//4,H//4),interpolation=cv2.INTER_AREA);br=np.maximum(sm-(.42 if mem else .30),0);bl=sum(cv2.GaussianBlur(br,(0,0),q)*k for q,k in((4,.30),(14,.30),(45,.32)))*(1.25 if mem else .85);bl*=np.array((.72,.88,1.12),np.float32);img=img+cv2.resize(bl,(W,H),interpolation=cv2.INTER_LINEAR)
     if mem:img=img*.86+cv2.resize(cv2.GaussianBlur(sm,(0,0),5),(W,H))*.20
     # cor: viva mas melancólica
-    y=img@np.array((.07,.72,.21),np.float32);sat=dict(E=1.42,H=1.45,I=1.30,J=1.32,F=1.12,G=1.10).get(sh,1.28);img=np.maximum(y[...,None]+(img-y[...,None])*sat,0);ex=dict(A=1.12,B=1.25,C=1.15,D=1.15,E=1.18,F=1.55,G=1.02,H=1.38,I=1.12,J=1.15,K=1.55)[sh];img=img*ex
+    y=img@np.array((.07,.72,.21),np.float32);sat=dict(E=1.2,H=1.2,I=1.05,J=1.15,F=1.12,G=1.10).get(sh,1.22);img=np.maximum(y[...,None]+(img-y[...,None])*sat,0);ex=dict(A=1.75,B=1.85,C=1.85,D=1.65,E=1.30,F=2.1,G=1.15,H=1.75,I=1.75,J=1.45,K=2.3)[sh];img=img*ex
     x=np.clip(img,0,None);x=x*(1+x/3.2)/(1+x*.86);v=np.clip(x,0,1)**(1/2.2);v=v+(.055 if not mem else .035)*np.sin((v-.5)*2*math.pi)*(1. )*np.minimum(1,1)
     lum=v.mean(2,keepdims=True);v=v+(1-lum)**3*np.array((.020,.012,.0) if not mem else (.040,.012,.028),np.float32)
     # aberração, vinheta, grão

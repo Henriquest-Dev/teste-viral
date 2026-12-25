@@ -9,7 +9,7 @@ def skinmat(name='pele',base=(.36,.185,.105),dirty=0.):
     vo=t.n('TexVoronoi',{'Vector':v,'Scale':1150.},feature='DISTANCE_TO_EDGE').outputs[0];vo=t.ramp(vo,[(0,(0,)*3),(.22,(1,)*3)]);fin=t.noise(v,900,3)
     t.out(col=c,rough=t.ramp(t.noise(v,300,3),[(.3,(.36,)*3),(.7,(.52,)*3)]),nrm=t.bump(vo,.28,.0006,t.bump(fin,.3,.0008)));return m
 def nailmat(dirty=0.):
-    m=mat('unha',(.52,.30,.22),.22,sss=.1,coat=.35);t=NT(m)
+    m=mat('unha',(.52,.30,.22),.38,sss=.1,coat=.08);t=NT(m)
     if dirty:t.out(col=t.mix(t.ramp(t.noise(t.co(),120,5),[(.45,(0,0,0)),(.7,(dirty,)*3)]),(.50,.29,.21),(.12,.07,.04)))
     return m
 def handobj(H,sk,nl,name='mao'):

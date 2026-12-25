@@ -82,15 +82,15 @@ def grow(p,dr,ln,r,lv):
         for s in(-1,1):ax=dr.cross(Vector((R.uniform(-1,1),R.uniform(-1,1),.2))).normalized();grow(p,Matrix.Rotation(s*R.uniform(.3,.6),3,ax)@dr,ln*.68,r*.5,lv+1)
 base=Vector((-1.35,2.7,gz(-1.35,2.7)-.05));grow(base,Vector((.12,-.05,1)),1.25,.085,0);grow(base+Vector((.03,.05,.1)),Vector((.75,-.35,.95)),1.2,.062,1);grow(base+Vector((-.03,.05,.1)),Vector((-.6,.2,1)),1.2,.06,1)
 # ramo em primeiro plano
-G=Vector((-.42,1.50,1.60));grow(Vector((-1.15,2.0,1.78)),Vector((.85,-.5,.16)),.80,.013,3);zone=lambda q,r:(q.x>-.25 and q.y<6 and q.z<1.75 and r<.03) or (q-Vector((-.12,.72,1.22))).length<.55
+G=Vector((-.42,1.50,1.60));grow(Vector((-1.15,2.0,1.78)),Vector((.85,-.5,.16)),.80,.013,3);zone=lambda q,r:(q.x>-.25 and q.y<6 and q.z<1.75 and r<.03) or (q-Vector((-.16,.96,1.25))).length<.48
 st=[s_ for s_ in st if not any(zone(q,r) for q,r in s_)];tube('arvore',st,bk,3);print('pontas',len(tips))
 def twig(p,dr,k):
     o=bpy.data.objects.new('r',tw[int(R.random()*5)]);S.collection.objects.link(o);dd=(dr+Vector((R.uniform(-1,1),R.uniform(-1,1),R.uniform(-.9,.5)))*.8);o.rotation_euler=(dd.to_track_quat('Y','Z').to_matrix()@Matrix.Rotation(R.uniform(-.6,.6),3,'Y')).to_euler();o.location=p;o.scale=(k,)*3
 C=Vector((.10,-.35,1.12))
 for p,dr in tips:
     if p.x>-.25 and p.y<6 and p.z<1.75:continue
-    K=Vector((-.12,.72,1.22));q=max(0,min(1,(p-K).dot(G-K)/(G-K).length_squared))
-    if (p-(K+(G-K)*q)).length<.17 or (p-K).length<.5:continue
+    K=Vector((-.16,.96,1.25));q=max(0,min(1,(p-K).dot(G-K)/(G-K).length_squared))
+    if (p-(K+(G-K)*q)).length<.17 or (p-K).length<.42:continue
     if R.random()<.62:twig(p,dr,R.uniform(.75,1.2))
 # goiabas
 gu=mat('goiaba',(.5,.55,.1),.38,sss=.12);t=NT(gu);v=t.co('Object');rn=t.n('ObjectInfo').outputs['Random'];t.out(col=t.mix(t.ramp(t.noise(v,45,5,.7),[(.55,(0,0,0)),(.7,(.55,)*3)]),t.mix(rn,(.34,.50,.07),(.78,.60,.10)),(.40,.30,.05)),nrm=t.bump(t.noise(v,70,4),.25,.003));stm=mat('pe',(.12,.13,.03),.7)

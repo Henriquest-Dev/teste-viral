@@ -13,7 +13,9 @@ def setcam(sh,t):
 hero=[o for o in static if o.get('hero')]
 NOHERO='BCDEK'
 def hide(sh):
-    for o in hero:o.hide_render=sh in(NOHERO if SCN=='sala' else 'EHIJ')
+    for o in hero:
+        v=sh in(NOHERO if SCN=='sala' else 'EHIJ')
+        if o.hide_render!=v:o.hide_render=v
 # ---------- animação ----------
 class Dyn:
     def __init__(s):s.cache={};s.live=[];s.caps=[]
@@ -38,7 +40,7 @@ class Dyn:
     def cap(s,X,a,b,r):s.caps.append((list(X@Vector(a)),list(X@Vector(b)),r,r))
     def skin(s,child):
         n='pc' if child else 'pa'
-        if n not in s.cache:s.cache[n]=(skinmat(n,(.40,.21,.115) if child else (.36,.185,.105),.55 if child else .42),nailmat(.8 if child else .75))
+        if n not in s.cache:s.cache[n]=(skinmat(n,(.40,.21,.115) if child else (.36,.185,.105),.55 if child else .42),nailmat(.5 if child else .38))
         return s.cache[n]
     def shirt(s):
         if 'sh' not in s.cache:
@@ -117,8 +119,8 @@ def shotC(t):
     # coordenadas da câmara: x direita, y cima, -z frente. Copo com eixo +y
     Z2Y=RX(-math.pi/2);u=lambda x,y,z,a:TT(x,y,z)@RX(a)@Z2Y
     start=X.inverted()@TT(.075,.90,TZ+.10)
-    M=X@path_(t,[(0,u(.06,-.20,-.46,.15)),(.75,u(.028,-.135,-.235,.30)),(1.15,u(.012,-.118,-.165,.75)),(1.7,u(.006,-.095,-.150,1.38)),(2.35,u(.006,-.092,-.150,1.55)),(2.8,u(.02,-.135,-.20,1.05))])
-    lv=.052-.034*float(K(t,[(1.1,0),(2.4,1)]));tumbler(M,lv);G=gripM(.050,.85);D.hand(('c',0),gripf(0),M@G,dict(seed=1,y1=-.6));return (0,3.8,1.7),.9,.0
+    M=X@path_(t,[(0,u(.06,-.20,-.46,.15)),(.75,u(.028,-.135,-.235,.30)),(1.15,u(-.004,-.100,-.185,.75)),(1.7,u(-.012,-.060,-.175,1.30)),(2.35,u(-.012,-.055,-.170,1.50)),(2.8,u(.02,-.135,-.20,1.05))])
+    lv=.052-.034*float(K(t,[(1.1,0),(2.4,1)]));tumbler(M,lv);G=gripM(.050,float(K(t,[(.3,.85),(1.6,.10)])));D.hand(('c',0),gripf(0),M@G,dict(seed=1,y1=-.6));return (0,3.8,1.7),.9,.0
 def shotF(t):
     y=1.25+2.35*(t/BAR)**.95;ph=t*2*math.pi*.62+.5;sw=.10*math.sin(t*1.9+.4);P=walk(ph,.21,.15+.05*math.sin(t*2.3),sw,.18,.16,1.,1.)
     if t>.6: # mão a amparar-se na parede
@@ -126,29 +128,31 @@ def shotF(t):
     o,c=figure(P,seed=3);o.location=(0,y,0);keep(o)
     for a,b,ra,rb in c:D.caps.append(((np.array(a)+(0,y,0)).tolist(),(np.array(b)+(0,y,0)).tolist(),ra,rb))
     return (0,5.35,2.35),.35,.80
-def rimpose():return mao.build([(.75,.55,.3),(.72,.6,.3),(.75,.6,.3),(.8,.6,.35)],dict(tip=(-.062,.082,-.040),bend=(-.4,-1,.3)))
+def rimpose():return mao.build([(.10,.62,.55),(.08,.62,.55),(.10,.62,.55),(.14,.62,.55)],dict(tip=(-.080,.070,-.022),bend=(-.4,-1,.3)))
 def shotG(t):
     hv=sum(math.exp(-((t-c)/.18)**2) for c in(2.05,3.35))
     for sx,k,d in((1,'gr',0),(-1,'gl',.18)):
         u=float(K(t,[(.95+d,1),(1.45+d,0)]))
         if u<1:
-            rim=Vector((sx*.190,5.545,.452));yh=Vector((-sx*.42,.86,-.10)).normalized();zh=Vector((sx*.25,.12,.95));zh=(zh-yh*zh.dot(yh)).normalized();xh=yh.cross(zh);R=Matrix((xh,yh,zh)).transposed().to_4x4()
+            rim=Vector((sx*.196,5.575,.446));yh=Vector((-sx*.86,.48,-.03)).normalized();zh=Vector((sx*.25,.12,.95));zh=(zh-yh*zh.dot(yh)).normalized();xh=yh.cross(zh);R=Matrix((xh,yh,zh)).transposed().to_4x4()
             M=TT(*(rim+Vector((sx*.12*u,-.34*u,.05*u+.10*math.sin(u*3.1)))+Vector((0,0,-.003*hv+.0012*math.sin(t*50)*hv))))@R@TT(0,-.092,0);D.hand((k,0),rimpose,M,dict(seed=2+sx),mirror=sx<0)
     p,R,l=setcam('G',t);X=camM(p,R)
     for c,dur in((2.0,.62),(3.30,.50)):
         if c<t<c+dur+.18:
-            q=(t-c)/dur;s0=X@Vector((.0,-.115,-.10));s1=Vector((.012*math.sin(t*9),5.64,.292));vo=M_('vomito')
-            for j in range(9):
-                st=[]
-                for i in range(22):
-                    u=i/21
-                    if u>q*3.2 or u<(q-1)*4.5:continue
-                    x=s0.lerp(s1,u);x.z+=.055*math.sin(u*3.14159);x+=Vector((noise.noise((j*3,u*5-t*22,0)),noise.noise((j*3,u*5-t*22,5)),noise.noise((j*3,u*5-t*22,9))))*(.012+.034*u);st.append((x,(.0066-.0026*u)*(.45+.95*abs(noise.noise((j*7,u*9-t*30,2))))*(1.25 if j==0 else .72)))
-                if len(st)>2:keep(tube('v',[st],vo,5))
+            q=(t-c)/dur;s0=X@Vector((.0,-.150,-.13));s1=Vector((.010*math.sin(t*9),5.64,.292));vo=M_('vomito');st=[]
+            for j in range(135):
+                # riscos curtos de líquido, cada um com a sua velocidade
+                h1,h2,h3,h4=[(j*k_)%1 for k_ in(.61803,.41421,.73205,.23607)];u=(h1+t*(3.0+.8*h2))%1.
+                if u>q*3.2 or u<(q-1)*4.5:continue
+                ln=.02+.07*h3;sp=(.007+.030*u)*math.sqrt(h4);an=6.283*h2+3*h3;of=Vector((math.cos(an)*sp,math.sin(an)*sp*.7,math.sin(an*2)*sp*.5));R0=(.0006+.0019*h3**2)*(1.15-.35*u);pt=[]
+                for i in range(6):
+                    v_=min(1.,u+ln*i/5);x=s0.lerp(s1,v_);x.z+=.050*math.sin(v_*3.14159);x+=of*(1+.5*(v_-u)*8)+Vector((noise.noise((v_*7-t*9,1,0)),0,noise.noise((v_*7-t*9,5,0))))*.006;pt.append((x,R0*(.25+math.sin(math.pi*(i+.6)/6.2))))
+                st.append(pt)
+            if st:keep(tube('v',st,vo,3))
             r=np.random.default_rng(int(t*FPS));V=[]
             for i in range(26):
                 a=r.random()*6.28;d=r.uniform(.02,.12);x=s1+Vector((math.cos(a)*d,math.sin(a)*d,r.uniform(.0,.10)));k=r.uniform(.0015,.005);keep(lathe('g',[(0,-k),(k*.87,-k*.5),(k,0),(k*.87,k*.5),(0,k)],vo,x,n=10))
-    return (0,5.35,2.5),.5,.5
+    return (0,5.35,2.5),.28,.7
 GP=None
 def guavaobj(M):
     src=[o for o in static if o.name.startswith('goiaba')][0];o=keep(src.copy());o.matrix_world=M;keep_=o;o.data=src.data.copy();return o
@@ -162,7 +166,7 @@ def shotH(t):
     # mão de criança: agarra por baixo e pela frente
     sc=.74;r=.036/sc;cy,cz=.088,-.0165-r;op=round(float(K(t,[(0,1),(1.35,1),(1.7,0)]))*5)/5
     def f():
-        g=mao.grasp(r,cy,cz);o=[(.1,.4,.25),(.05,.36,.25),(.08,.4,.25),(.15,.45,.3)];fl=[[a*(1-op)+b*op for a,b in zip(x,y)] for x,y in zip(g,o)];tip=np.array((-.034,cy-.006,cz-.046))*(1-op)+np.array((-.062,cy-.03,cz-.05))*op;return mao.build(fl,dict(tip=tuple(tip),mc=(-.038,.042,-.036),bend=(-.6,-1,-.1)),child=True,vox=.0013,forearm=.62)
+        g=mao.grasp(r,cy,cz);o=[(.1,.4,.25),(.05,.36,.25),(.08,.4,.25),(.15,.45,.3)];fl=[[a*(1-op)+b*op for a,b in zip(x,y)] for x,y in zip(g,o)];tip=np.array((-.034,cy-.006,cz-.046))*(1-op)+np.array((-.062,cy-.03,cz-.05))*op;return mao.build(fl,dict(tip=tuple(tip),mc=(-.038,.042,-.036),bend=(-.6,-1,-.1)),child=True,vox=.0013,forearm=.80)
     yh=Vector((-.40,.62,.68)).normalized();zh=Vector((.72,-.28,.62));zh=(zh-yh*zh.dot(yh)).normalized();xh=yh.cross(zh);R1=Matrix((xh,yh,zh)).transposed().to_4x4();c=M.to_translation()
     y2=X.to_3x3()@Vector((-.35,.62,-.70));y2.normalize();z2=X.to_3x3()@Vector((.75,.25,.55));z2=(z2-y2*z2.dot(y2)).normalized();R2=Matrix((y2.cross(z2),y2,z2)).transposed().to_4x4()
     q=float(K(t,[(2.78,0),(3.9,1)]));Q=lerpM(R1,R2,q);u=float(K(t,[(.35,1),(1.45,0)]))
@@ -178,7 +182,7 @@ def shotI(t):
     KD=[(-1.55+.42*t,9.6+.10*math.sin(t*2),1.05,0.,0),(.62-.30*t+.25*math.sin(t*1.4),10.9-.16*t,1.10,2.1,1),(-2.7+.36*t,12.4-.1*t,.98,4.0,2)]
     bx=-1.0+.44*t+.10*math.sin(t*3);by=9.55;ballobj((bx,by,gz(bx,by)+.108+.20*abs(math.sin(t*3.2))*math.exp(-(t%2.)*.9)),(0,1,0),bx/.11)
     for x,y,f,ph,s in KD:
-        e=.05;x2=x;P=walk(t*2*math.pi*1.35*f+ph,.36,.24,0,1.05,.62,.67);hd=(-math.pi/2+.25) if s!=1 else (math.pi/2-.2);o,c=figure(P,child=True,seed=s);X=TT(x,y,gz(x,y)-.01)@RZ(hd);o.matrix_world=X;keep(o)
+        e=.05;x2=x;P=walk(t*2*math.pi*1.35*f+ph,.36,.24,0,.75,.62,.67);hd=(-math.pi/2+.25) if s!=1 else (math.pi/2-.2);o,c=figure(P,child=True,seed=s);X=TT(x,y,gz(x,y)-.01)@RZ(hd);o.matrix_world=X;keep(o)
         for a,b,ra,rb in c:D.caps.append((list(X@Vector(a)),list(X@Vector(b)),ra,rb))
     return (-3*3,14*3,1.55*3+1),.10,.55
 def shotK(t):
@@ -186,19 +190,26 @@ def shotK(t):
     # mão pousa no topo da bola, vista por ele, deitado
     def f():return mao.build([(.42,.30,.22),(.38,.32,.22),(.40,.32,.22),(.45,.34,.25)],dict(tip=(-.074,.088,-.046),bend=(-.4,-1,.3)))
     n=Vector((.30,-.66,.62)).normalized();yh=Vector((-.10,.66,.70));yh=(yh-n*yh.dot(n)).normalized();xh=yh.cross(n);R=Matrix((xh,yh,n)).transposed().to_4x4();c=b+n*(.112+.0195)
-    M=TT(*(c+Vector((.10,-.40,-.02))*u+Vector((.03,-.03,.05))*math.sin(u*3.14)+n*.03*min(1,u*3)-n*.002*pr+Vector((0,-.012,-.010))*sl))@R@TT(0,-.082,0);D.hand(('k',0),f,M,dict(seed=1));ballobj(tuple(b),(1,.2,0),.5-.12*pr);return (1.2,3.4,1.4),.8,.7
+    M=TT(*(c+Vector((.10,-.40,-.02))*u+Vector((.03,-.03,.05))*math.sin(u*3.14)+n*.03*min(1,u*3)-n*.002*pr+Vector((0,-.012,-.010))*sl))@R@TT(0,-.082,0);D.hand(('k',0),f,M,dict(seed=1));return (1.2,3.4,1.4),.8,.7
 FN=dict(B=shotB,C=shotC,E=shotE,F=shotF,G=shotG,H=shotH,I=shotI,K=shotK)
 def frames(sh):
     _,_,a,b=SHOT[sh];return [i for i in range(int(END*FPS)) if a<=i/FPS+1e-6<b]
+IM={}
 def save_pos(path):
-    S.render.filepath=path+'.exr';bpy.ops.render.render(write_still=True);im=bpy.data.images.load(path+'.exr');a=np.empty(w*h*4,np.float32);im.pixels.foreach_get(a);bpy.data.images.remove(im);os.remove(path+'.exr');np.save(path+'.npy',a.reshape(h,w,4)[::-1,:,:3].astype(np.float32))
+    S.render.filepath=path+'.exr';bpy.ops.render.render(write_still=True);im=IM.get('i')
+    if im:im.filepath=path+'.exr';im.reload()
+    else:im=IM['i']=bpy.data.images.load(path+'.exr')
+    a=np.empty(w*h*4,np.float32);im.pixels.foreach_get(a);os.remove(path+'.exr');np.save(path+'.npy',a.reshape(h,w,4)[::-1,:,:3].astype(np.float32))
 def posmode():
+    for im in list(bpy.data.images):bpy.data.images.remove(im)
     vl=bpy.context.view_layer;vl.material_override=posmat();S.cycles.samples=1;S.cycles.use_denoising=False;S.cycles.use_adaptive_sampling=False;S.cycles.pixel_filter_type='BOX';S.cycles.filter_width=.01;S.cycles.max_bounces=0;S.render.image_settings.file_format='OPEN_EXR';S.render.image_settings.color_depth='32';S.world.node_tree.nodes['Background'].inputs[1].default_value=0;S.view_settings.view_transform='Raw' if 0 else 'AgX'
     for n in S.world.node_tree.links[:]:
         if n.to_node.name=='Background':S.world.node_tree.links.remove(n)
     for o in S.objects:
         if o.name.split('.')[0] in('vidro','haze','nev') and not(SCN=='wc'):o.hide_render=True
         if o.type=='LIGHT':o.hide_render=True
+for n_ in('whisky',):
+    if n_ in bpy.data.materials:b_=bpy.data.materials[n_].node_tree.nodes['Principled BSDF'];b_.inputs['Emission Color'].default_value=(1.,.33,.04,1);b_.inputs['Emission Strength'].default_value=.10
 t0=time.time()
 if mode in('key','kpos'):
     if mode=='kpos':posmode()
@@ -223,6 +234,8 @@ else:
         if o.type!='CAMERA':o.visible_camera=False
     for sh in which:
         if sh not in FN:continue
+        for o in static:
+            if o.name.startswith('bola') and SCN=='sala':o.visible_camera=sh=='K'
         hide(sh);L=frames(sh);only=os.environ.get('ONLY')
         if only:L=[int(round((SHOT[sh][2]+float(x))*FPS)) for x in only.split(',')]
         for q,i in enumerate(L):
