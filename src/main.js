@@ -8,7 +8,7 @@ import {themes} from './themes.js';
 import {thumbGeometry,thumbMaterial,tipAt,skins} from './thumb.js';
 
 const q=new URLSearchParams(location.search), T=themes[q.get('theme')]||themes.neon,dream=T.dream;
-const {notes,messages,TUT_END,END,DROP,PEAK,PEAK2=1e9,CARD}=await import(`./songs/${T.song}.js`);
+const {notes,messages,TUT_END,END,DROP,PEAK,PEAK2=1e9,PEAK3=1e9,QUIET=0,CARD}=await import(`./songs/${T.song}.js`);
 const bands=await fetch(`src/songs/${T.song}.bands.json`).then(x=>x.ok?x.json():null).catch(()=>null);
 const W=1080,H=1920,SPEED=T.speed,FAR=-12.8,BPM=+q.get('bpm')||T.bpm,B=60/BPM;
 const chart=notes.map(n=>({...n,t:n.b*B,d:n.d*B}));
@@ -224,8 +224,8 @@ function hud(t){
  const cue=$('cue');cue.innerHTML=c?`<b>${c[0]}</b><i>${c[1]}</i>`:'';if(c)show(cue,1,.7+.3*back((t-(dbl?dbl.t-.6:hold.t-.4))/.25));
 }
 export function render(t){
- clock.value=t;const bn=t/B,bp=bn%1;beat.value=Math.exp(-bp*5);ph.value=bp;
- en.value=bn<DROP?.3+.3*bn/DROP:bn<CARD?(bn<PEAK?.85:1.1):.7;flash.value=Math.max(...[DROP,PEAK,PEAK2].map(x=>bn>=x?Math.exp(-(bn-x)*1.6):0));
+ clock.value=t;const bn=t/B,bp=bn%1;beat.value=Math.exp(-bp*5)*(bn<QUIET?.25:1);ph.value=bp;
+ en.value=bn<DROP?.3+.3*bn/DROP:bn<CARD?(bn<PEAK?.85:1.1):.7;flash.value=Math.max(...[DROP,PEAK,PEAK2,PEAK3].map(x=>bn>=x?Math.exp(-(bn-x)*1.6):0));
  if(bands){const f=Math.min(bands.length-1.001,t*30),i=Math.floor(f),k=f-i;for(let j=0;j<NB;j++)bandTex.image.data[j*4]=bands[i][j]*(1-k)+bands[i+1][j]*k;bandTex.needsUpdate=true}
  movers.forEach(f=>f(t));
  cam.position.copy(camBase);cam.position.y-=beat.value*T.kick;cam.position.x=Math.sin(t*.6)*.06;cam.lookAt(0,1.0,-3.2);{const k=en.value*(T.rave||0)*(T.xmas?1:.4);cam.rotateZ(Math.sin(Math.PI*bn/2)*.02*k);cam.fov=50-beat.value*.9*k-flash.value*4*(T.rave?1:0);cam.updateProjectionMatrix()}
