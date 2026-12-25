@@ -1,0 +1,15 @@
+<!doctype html><html lang="pt"><meta charset="utf-8"><title>Piano 3D</title>
+<link rel="stylesheet" href="node_modules/@fontsource/unbounded/500.css"><link rel="stylesheet" href="node_modules/@fontsource/unbounded/800.css">
+<style>
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Unbounded;color:#fff;transform-origin:0 0}
+canvas{display:block}.c{position:absolute;left:0;width:1080px;text-align:center}
+#score{top:226px;font-weight:800;font-size:80px;letter-spacing:-3px;font-variant-numeric:tabular-nums}
+#combo{top:324px;font-weight:500;font-size:27px;opacity:.85}
+#cue{top:1478px;font-weight:800;font-size:104px;letter-spacing:-4px;text-shadow:0 6px 50px #000a}
+#intro{top:640px;font-weight:800;font-size:76px;line-height:1.16;letter-spacing:-3px;text-shadow:0 6px 60px #000}
+.dream{color:#2b1640!important}.dream #cue,.dream #intro{color:#fff;text-shadow:0 4px 40px #4a1f6ecc,0 2px 8px #4a1f6e88}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<div id="stage"><div class="c" id="score"></div><div class="c" id="combo"></div><div class="c" id="intro"></div><div class="c" id="cue"></div></div>
+<script type="module" src="src/main.js"></script></html>
