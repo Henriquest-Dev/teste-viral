@@ -30,6 +30,11 @@ def sleeve(m,y0=-.085,y1=-.36,r0=.040,r1=.066,seed=0,parent=None):
 def figure(P,name='corpo',vox=.011,child=False,seed=0,m=None):
     """P: articulações em coordenadas locais (dict). Roupa, pele e cabelo fundidos num só corpo."""
     from skimage.measure import marching_cubes
+    if not child:
+        # ombros naturais: mais estreitos e descaídos
+        P={q:np.array(v,float) for q,v in P.items()}
+        for q in 'LR':
+            d=(P['neck']-P['sho'+q])*.13+np.array((0,0,-.030));P['sho'+q]=P['sho'+q]+d;P['elb'+q]=P['elb'+q]+d*.5
     k_=.67 if child else 1.;hs=1.42 if child else 1.
     A=np.array;C=[] # (a,b,ra,rb,k,cor)
     PANT,SH,SK,HR,SO=0,1,2,3,4
@@ -40,9 +45,11 @@ def figure(P,name='corpo',vox=.011,child=False,seed=0,m=None):
         else:add(h,kn,.088,.070,.03,PANT);add(kn,an,.069,.066,.03,PANT);add(an,to,.045,.037,.02,SO)
         s_,e,w,f=[A(P[n+q],float) for n in('sho','elb','wri','fin')]
         if child:mid=s_+(e-s_)*.8;add(s_,mid,.062,.060,.04,SH);add(mid,e,.035,.030,.01,SK);add(e,w,.031,.023,.015,SK)
-        else:add(s_,e,.054,.050,.05,SH);add(e,w,.052,.040,.03,SH)
+        else:add(s_,e,.050,.044,.05,SH);add(e,w,.044,.035,.03,SH);add(A(P['neck'],float)+A((0,-.01,.0)),s_,.050,.046,.06,SH)
         add(w,f,.028,.024,.015,SK)
-    add('pel','che',.116,.138,.05,SH);add('hipL','hipR',.100,.100,.05,PANT);add('hipL','hipR',.101,.101,.03,SH);add('shoL','shoR',.058,.058,.07,SH);add('che','neck',.12,.055,.05,SH);add('neck','head',.047,.05,.02,SK)
+    if child:add('pel','che',.116,.138,.05,SH);add('hipL','hipR',.100,.100,.05,PANT);add('hipL','hipR',.101,.101,.03,SH);add('shoL','shoR',.058,.058,.07,SH)
+    else:
+        hl,hr=A(P['hipL'],float),A(P['hipR'],float);hm=(hl+hr)/2;add('pel','che',.132,.142,.06,SH);add(hm+(hl-hm)*.75,hm+(hr-hm)*.75,.092,.092,.05,PANT);add(hm+(hl-hm)*.55+A((0,0,.02)),hm+(hr-hm)*.55+A((0,0,.02)),.108,.108,.08,SH);add('shoL','shoR',.050,.050,.07,SH);add('che','neck',.12,.055,.05,SH);add('neck','head',.047,.05,.02,SK)
     hd=A(P['head'],float);up=hd-A(P['neck'],float);up/=np.linalg.norm(up);fw=A(P.get('face',(0,1,0)),float);C.append((hd-up*.035*k_*hs+fw*.018*k_,hd+up*.028*k_*hs,.076*k_*hs,.094*k_*hs,.02,SK));C.append((hd+up*.040*k_*hs-fw*.018*k_,hd-up*.01*k_*hs-fw*.035*k_,.101*k_*hs,.088*k_*hs,.02,HR))
     allp=np.vstack([c[0] for c in C]+[c[1] for c in C]);lo=allp.min(0)-.17;hi=allp.max(0)+.17;v=vox*(.72 if child else 1);n=np.ceil((hi-lo)/v).astype(int);g=np.stack(np.meshgrid(*[lo[i]+np.arange(n[i])*v for i in range(3)],indexing='ij'),-1).reshape(-1,3).astype(np.float32)
     D=np.full((5,len(g)),9.,np.float32)
@@ -53,14 +60,14 @@ def figure(P,name='corpo',vox=.011,child=False,seed=0,m=None):
     V,F,_,_=marching_cubes(tot.reshape(n),0.,spacing=(v,)*3);V=V+lo
     # cor por parte + pregas da roupa
     E=np.stack([np.min([mao.sdcap(V,a,b,ra,rb)[0] for a,b,ra,rb,k,c in C if c==q] or [np.full(len(V),9.)],0) for q in range(5)]);lab=E.argmin(0)
-    pal=A([(.022,.026,.040),(.30,.27,.22),(.30,.16,.09),(.012,.009,.008),(.02,.015,.012)]) if not child else A([(.05,.09,.22),(.55,.13,.05) if seed%2 else (.75,.62,.22),(.30,.155,.085),(.012,.009,.008),(.1,.1,.1)])
+    pal=A([(.022,.026,.040),(.15,.18,.21),(.30,.16,.09),(.012,.009,.008),(.02,.015,.012)]) if not child else A([(.05,.09,.22),(.55,.13,.05) if seed%2 else (.75,.62,.22),(.30,.155,.085),(.012,.009,.008),(.1,.1,.1)])
     c0=(V[F].mean(1)-V.mean(0));Nn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);N=np.zeros_like(V);[np.add.at(N,F[:,q],Nn) for q in range(3)];N/=np.maximum(np.linalg.norm(N,axis=1),1e-9)[:,None]
     e=.004;gr=np.zeros_like(V)
     a,b,ra,rb,k,c=C[-3 if 0 else 0]
     if mao.sdcap(V[:1]+N[:1]*.01,C[0][0],C[0][1],0,0)[0]<0:pass
     cen=V-N*.01;ins=np.min([mao.sdcap(cen,a,b,ra,rb)[0] for a,b,ra,rb,k,c in C],0).mean()
     if ins>0:N=-N;F=F[:,::-1]
-    fr=np.array([(1-2.2*abs(noise.noise((p[0]*9+seed,p[1]*9,p[2]*(15 if l<2 else 40)+3*noise.noise((p[0]*5,p[1]*5,p[2]*4))))) ) if l in(0,1) else (noise.noise(tuple(p*75))*1.6 if l==3 else 0) for p,l in zip(V,lab)]);V=V+N*(fr*np.where(lab==3,.007,.011)*k_)[:,None]
+    fr=np.array([(1-2.2*abs(noise.noise((p[0]*9+seed,p[1]*9,p[2]*(15 if l<2 else 40)+3*noise.noise((p[0]*5,p[1]*5,p[2]*4))))) ) if l in(0,1) else (noise.noise(tuple(p*75))*1.6 if l==3 else 0) for p,l in zip(V,lab)]);V=V+N*(fr*np.where(lab==3,.007,.011 if child else .0075)*k_)[:,None]
     H=dict(V=V,F=F,red=np.zeros(len(V)),crease=np.zeros(len(V)));me=bpy.data.meshes.new(name);me.vertices.add(len(V));me.vertices.foreach_set('co',V.astype(np.float32).ravel());me.loops.add(len(F)*3);me.loops.foreach_set('vertex_index',F.astype(np.int32).ravel());me.polygons.add(len(F));me.polygons.foreach_set('loop_start',np.arange(0,len(F)*3,3,dtype=np.int32));me.polygons.foreach_set('use_smooth',np.ones(len(F),bool));me.update(calc_edges=True)
     col=np.ones((len(V),4),np.float32);col[:,:3]=pal[lab];me.color_attributes.new('cor','FLOAT_COLOR','POINT').data.foreach_set('color',col.ravel())
     m=bpy.data.materials.get('corpo') or mat('corpo',rough=.85,sheen=.3);t=NT(m)

@@ -129,6 +129,23 @@ def shotF(t):
     for a,b,ra,rb in c:D.caps.append(((np.array(a)+(0,y,0)).tolist(),(np.array(b)+(0,y,0)).tolist(),ra,rb))
     return (0,5.35,2.35),.35,.80
 def rimpose():return mao.build([(.10,.62,.55),(.08,.62,.55),(.10,.62,.55),(.14,.62,.55)],dict(tip=(-.080,.070,-.022),bend=(-.4,-1,.3)))
+VT=0.
+def jacto(t,q,s0,s1,vo):
+    """líquido: superfície implícita ao longo do arco, rasgada por ruído que desce com o jacto"""
+    from skimage.measure import marching_cubes
+    ns,nx=230,46;W=.040;s=np.linspace(0,1,ns);x=np.linspace(-W,W,nx);G,Xx,Yy=np.meshgrid(s,x,x,indexing='ij');G,Xx,Yy=[v.astype(np.float32) for v in(G,Xx,Yy)]
+    r=np.random.default_rng(5);N=np.zeros_like(G);tot=0
+    for o,(fs,fx,n) in enumerate(((14,110,8),(20,210,10),(50,420,10))):
+        am=.62**o;tot+=am
+        for _ in range(n):
+            k=r.normal(0,1,3);N+=am/math.sqrt(n/2)*np.sin(k[0]*fs*(G-t*(3.1+.25*o))+k[1]*fx*Xx+k[2]*fx*Yy+r.random()*6.28,dtype=np.float32)
+    R=.0080+.0135*G+.004*np.sin(G*7-t*15);f=1-np.sqrt((Xx/R)**2+(Yy/(R*.7))**2)+1.15*N/tot*(.55+.7*G)-.16
+    f=np.minimum(f,(q*3.2-G)*14);f=np.minimum(f,(G-(q-1)*4.5)*14);f=np.minimum(f,(W*.94-np.maximum(abs(Xx),abs(Yy)))*150)
+    if f.max()<=0 or f.min()>=0:return
+    V,F,_,_=marching_cubes(-f,0.);u=V[:,0]/(ns-1);a=np.interp(V[:,1],np.arange(nx),x);b=np.interp(V[:,2],np.arange(nx),x)
+    d=np.array(s1-s0);e1=np.cross(d,(0,0,1));e1/=np.linalg.norm(e1);e2=np.cross(e1,d);e2/=np.linalg.norm(e2)
+    P=np.array(s0)+u[:,None]*d+a[:,None]*e1+b[:,None]*e2;P[:,2]+=.050*np.sin(u*math.pi)
+    me=bpy.data.meshes.new('v');me.from_pydata(P.tolist(),[],F.tolist());me.polygons.foreach_set('use_smooth',np.ones(len(F),bool));me.materials.append(vo);keep(bpy.data.objects.new('v',me))
 def shotG(t):
     hv=sum(math.exp(-((t-c)/.18)**2) for c in(2.05,3.35))
     for sx,k,d in((1,'gr',0),(-1,'gl',.18)):
@@ -139,16 +156,7 @@ def shotG(t):
     p,R,l=setcam('G',t);X=camM(p,R)
     for c,dur in((2.0,.62),(3.30,.50)):
         if c<t<c+dur+.18:
-            q=(t-c)/dur;s0=X@Vector((.0,-.150,-.13));s1=Vector((.010*math.sin(t*9),5.64,.292));vo=M_('vomito');st=[]
-            for j in range(135):
-                # riscos curtos de líquido, cada um com a sua velocidade
-                h1,h2,h3,h4=[(j*k_)%1 for k_ in(.61803,.41421,.73205,.23607)];u=(h1+t*(3.0+.8*h2))%1.
-                if u>q*3.2 or u<(q-1)*4.5:continue
-                ln=.02+.07*h3;sp=(.007+.030*u)*math.sqrt(h4);an=6.283*h2+3*h3;of=Vector((math.cos(an)*sp,math.sin(an)*sp*.7,math.sin(an*2)*sp*.5));R0=(.0006+.0019*h3**2)*(1.15-.35*u);pt=[]
-                for i in range(6):
-                    v_=min(1.,u+ln*i/5);x=s0.lerp(s1,v_);x.z+=.050*math.sin(v_*3.14159);x+=of*(1+.5*(v_-u)*8)+Vector((noise.noise((v_*7-t*9,1,0)),0,noise.noise((v_*7-t*9,5,0))))*.006;pt.append((x,R0*(.25+math.sin(math.pi*(i+.6)/6.2))))
-                st.append(pt)
-            if st:keep(tube('v',st,vo,3))
+            q=(t-c)/dur;s0=X@Vector((.0,-.150,-.13));s1=Vector((.010*math.sin(t*9),5.64,.292));vo=M_('vomito');jacto(t+VT,(t+VT-c)/dur,s0,s1,vo)
             r=np.random.default_rng(int(t*FPS));V=[]
             for i in range(26):
                 a=r.random()*6.28;d=r.uniform(.02,.12);x=s1+Vector((math.cos(a)*d,math.sin(a)*d,r.uniform(.0,.10)));k=r.uniform(.0015,.005);keep(lathe('g',[(0,-k),(k*.87,-k*.5),(k,0),(k*.87,k*.5),(0,k)],vo,x,n=10))
@@ -208,6 +216,8 @@ def posmode():
     for o in S.objects:
         if o.name.split('.')[0] in('vidro','haze','nev') and not(SCN=='wc'):o.hide_render=True
         if o.type=='LIGHT':o.hide_render=True
+if 'vomito' in bpy.data.materials:
+    b_=bpy.data.materials['vomito'].node_tree.nodes['Principled BSDF'];b_.inputs['Transmission Weight'].default_value=.5;b_.inputs['Emission Color'].default_value=(.46,.36,.10,1);b_.inputs['Emission Strength'].default_value=.055;b_.inputs['Roughness'].default_value=.12
 for n_ in('whisky',):
     if n_ in bpy.data.materials:b_=bpy.data.materials[n_].node_tree.nodes['Principled BSDF'];b_.inputs['Emission Color'].default_value=(1.,.33,.04,1);b_.inputs['Emission Strength'].default_value=.10
 t0=time.time()
@@ -244,5 +254,17 @@ else:
             t=i/FPS-SHOT[sh][2];D.begin();li,sz,st=FN[sh](t);setcam(sh,t)
             for o in S.objects:
                 if o not in SS:o.visible_camera=True
-            json.dump(dict(caps=[[*map(float,a),*map(float,b),float(ra),float(rb)] for a,b,ra,rb in D.caps],light=li,size=sz,st=st),open(f+'.json','w'));S.render.filepath=f+'.png';bpy.ops.render.render(write_still=True)
+            json.dump(dict(caps=[[*map(float,a),*map(float,b),float(ra),float(rb)] for a,b,ra,rb in D.caps],light=li,size=sz,st=st),open(f+'.json','w'));S.render.filepath=f+'.png'
+            if sh=='G' and any(c<t<c+d+.18 for c,d in((2.0,.62),(3.30,.50))):
+                # arrasto de movimento: média de 4 instantes
+                from PIL import Image
+                im=[]
+                for z in range(4):
+                    VT=z/4*.6/FPS
+                    if z:D.begin();FN[sh](t);setcam(sh,t)
+                    for o in S.objects:
+                        if o not in SS:o.visible_camera=True
+                    S.render.filepath=f+'_s.png';bpy.ops.render.render(write_still=True);im.append(np.asarray(Image.open(f+'_s.png').convert('RGBA'),np.float32)/255)
+                VT=0.;os.remove(f+'_s.png');al=np.mean([i_[...,3] for i_ in im],0);rgb=np.mean([i_[...,:3]*i_[...,3:] for i_ in im],0)/np.maximum(al,1e-4)[...,None];Image.fromarray((np.dstack([rgb,al]).clip(0,1)*255+.5).astype(np.uint8)).save(f+'.png')
+            else:bpy.ops.render.render(write_still=True)
 print('feito',mode,which,part,round(time.time()-t0,1))
