@@ -4,12 +4,12 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {chart} from './chart.js';
+import {notes,messages,TUT_END,END} from './chart.js';
+import {themes} from './themes.js';
 
-const q=new URLSearchParams(location.search), dream=q.get('theme')==='dream';
-const W=1080,H=1920,SPEED=8.2,FAR=-12.8,BPM=120;
-const T=dream?{L:'#ff4f7b',R:'#2f7dff',body:'#1b0f33',bloom:.22,thr:.93,expo:1.0}
-             :{L:'#ff6a2b',R:'#18c8ff',body:'#0a0e1a',bloom:.34,thr:.62,expo:1.05};
+const q=new URLSearchParams(location.search), T=themes[q.get('theme')]||themes.neon,dream=T.dream;
+const W=1080,H=1920,SPEED=T.speed,FAR=-12.8,BPM=+q.get('bpm')||T.bpm,B=60/BPM;
+const chart=notes.map(n=>({...n,t:n.b*B,d:n.d*B}));
 const col=h=>new THREE.Color(T[h]);
 const ADD=dream?THREE.NormalBlending:THREE.AdditiveBlending;
 const stage=document.getElementById('stage'); if(dream)stage.classList.add('dream');
@@ -35,7 +35,7 @@ const sh=(u,frag,{noBend,...o}={})=>new THREE.ShaderMaterial({uniforms:{t:clock,
 
 // ambiente de reflexos: metade quente, metade fria
 {const e=new THREE.Scene();const p=(c,i,x,y,z,sx,sy)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(sx,sy),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);e.add(m)};
- e.background=new THREE.Color(dream?'#b9a4e8':'#04060d');
+ e.background=new THREE.Color(T.env);
  p(T.L,dream?3:7,-7,3,-3,3,6);p(T.R,dream?3:7,7,3,-3,3,6);p('#ffffff',dream?4:5,0,8,-5,7,1.1);p('#ffffff',2,0,5,8,5,.6);
  S.environment=new THREE.PMREMGenerator(R).fromScene(e,.02).texture;}
 
@@ -66,7 +66,7 @@ halo.renderOrder=-5;S.add(halo);
 const flat=(w,l,seg=60)=>{const g=new THREE.PlaneGeometry(w,l,1,seg);g.rotateX(-Math.PI/2);return g};
 const LEN=-FAR+5.5, MID=(FAR+5.5)/2;
 const tg=flat(4.16,LEN);{const p=tg.attributes.position,c=[];for(let i=0;i<p.count;i++){const z=p.getZ(i)+MID;c.push(1,1,1,Math.min(1,Math.max(0,(z-FAR)/2.5)))}tg.setAttribute('color',new THREE.Float32BufferAttribute(c,4));}
-const track=new THREE.Mesh(tg,bendMat(new THREE.MeshPhysicalMaterial({vertexColors:true,depthWrite:false,color:dream?'#e9dcff':'#070a14',roughness:dream?.22:.2,metalness:dream?0:.5,clearcoat:1,clearcoatRoughness:.08,transparent:true,opacity:dream?.55:.96})));
+const track=new THREE.Mesh(tg,bendMat(new THREE.MeshPhysicalMaterial({vertexColors:true,depthWrite:false,color:T.track,roughness:dream?.22:.2,metalness:dream?0:.5,clearcoat:1,clearcoatRoughness:.08,transparent:true,opacity:dream?.55:.96})));
 track.position.set(0,0,MID);S.add(track);
 const lines=new THREE.Mesh(flat(4.5,LEN),sh({},`void main(){float x=w.x;vec3 c=mix(cL,cR,smoothstep(-.6,.6,x));
  float e=exp(-abs(abs(x)-2.1)/.018)*2.2+exp(-abs(abs(x)-2.1)/.10)*.35;
@@ -145,9 +145,30 @@ const thumbs=['L','R'].map(h=>{const g=new THREE.Group(),m=ghost(col(h),'.62');c
 const comp=new EffectComposer(R,new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:4}));
 comp.addPass(new RenderPass(S,cam));comp.addPass(new UnrealBloomPass(new THREE.Vector2(W,H),T.bloom,.75,T.thr));comp.addPass(new OutputPass());
 
+// ---- interface (tudo depende só de t, para o vídeo sair igual em cada render)
+const cl=x=>Math.min(1,Math.max(0,x)),back=x=>{x=cl(x);return 1+2.7*Math.pow(x-1,3)+1.7*Math.pow(x-1,2)};
+const show=(el,o,sc=1)=>{el.style.opacity=o;el.style.transform=`scale(${sc})`};
+const two=(m)=>`<b>${m.en.replace(' ','<br>')}</b><i>${m.pt}</i>`;
+function hud(t){
+ const b=t/B,tut=chart.filter(n=>n.b<TUT_END),play=chart.filter(n=>n.b>=TUT_END&&n.t<=t);
+ // círculo: abertura -> pontuação, com mensagens por cima
+ const go=b<TUT_END+.5?{b:0,en:"Let's go!",pt:'Vamos começar!',len:TUT_END+.5}:null;
+ const m=go||messages.find(m=>b>=m.b&&b<m.b+(m.len||1.7)),len=m&&(m.len||1.7);
+ const el=$('msg');if(m){const a=(b-m.b)*B;el.innerHTML=two(m);const L=Math.max(...m.en.split(' ').map(x=>x.length));el.firstChild.style.fontSize=Math.min(66,370/(L*.80))+'px';el.lastChild.style.fontSize=Math.min(25,330/(m.pt.length*.72))+'px';show(el,cl(a/.08+(go?1:0))*cl((m.b+len-b)*B/.15),(go?1:.6+.4*back(a/.28))*(1+(go?.04:.02)*beat.value))}else show(el,0);
+ const so=go?0:m?0:1;show($('num'),so);let sc=0;play.forEach(n=>sc+=50+(n.d?Math.floor(cl((t-n.t)/n.d)*100):0));
+ $('score').textContent=sc.toLocaleString('en-US');$('combo').textContent=play.length>1?`${play.length} combo`:'';
+ // tutorial: dois indicadores, esquerda e direita, acendem na batida
+ for(const h of['L','R']){const e=$('ind'+h),hit=Math.max(0,...tut.filter(n=>n.h===h).map(n=>{const d=t-n.t;return d<0?cl(1+d/.16):Math.exp(-d*5)}));
+  const inn=back((t-.12-(h==='R'?.12:0))/.35),out=cl((TUT_END*B-t)/.25);show(e,Math.min(cl((t-.1)/.15),out),inn*(1+.10*hit));
+  const c=T[h];e.style.background=`color-mix(in srgb, ${c} ${Math.round(14+86*hit)}%, ${dream?'#3a2560':'#080c18'})`;e.style.borderColor=c;e.style.boxShadow=`0 0 ${20+90*hit}px ${c}${dream?'66':'aa'}`;}
+ show($('tip'),cl((TUT_END*B-t)/.25));
+ // instrução por baixo da linha de toque
+ const dbl=pairs.find(p=>p.t-t<.6&&t-p.t<.22),hold=chart.find(n=>n.d&&t>n.t-.4&&t<n.t+n.d),c=dbl?['Together!','As duas juntas!']:hold?['Hold','Segura']:null;
+ const cue=$('cue');cue.innerHTML=c?`<b>${c[0]}</b><i>${c[1]}</i>`:'';if(c)show(cue,1,.7+.3*back((t-(dbl?dbl.t-.6:hold.t-.4))/.25));
+}
 export function render(t){
  clock.value=t;const bp=(t*BPM/60)%1;beat.value=Math.exp(-bp*5);
- cam.position.copy(camBase);cam.position.y-=beat.value*.05;cam.position.x=Math.sin(t*.6)*.06;cam.lookAt(0,1.0,-3.2);
+ cam.position.copy(camBase);cam.position.y-=beat.value*T.kick;cam.position.x=Math.sin(t*.6)*.06;cam.lookAt(0,1.0,-3.2);
  const hp=new THREE.Vector3(0,.70,.5).unproject(cam).sub(cam.position).normalize();halo.position.copy(cam.position).addScaledVector(hp,30);halo.quaternion.copy(cam.quaternion);halo.scale.setScalar(8.6*(1+beat.value*.02));
  pillars.forEach(m=>{const i=m.userData.i,h=.35+2.3*Math.pow(.5+.5*Math.sin(i*1.9+t*5)*Math.cos(i*.7-t*3),2)*(.65+.5*beat.value);m.scale.y=h;m.position.y=bendY(m.position.z)+h/2-.4;});
  tiles.forEach(o=>{const {n,len,g}=o;let z=-(n.t-t)*SPEED;const gone=n.d?t>n.t+n.d:t>=n.t;g.visible=!gone&&z-(n.d?0:len/2)>FAR+.3;const inn=Math.min(1,Math.max(.3,(z-FAR-.6)/2.2));g.scale.x=g.scale.y=inn;const zs=n.d?1:inn;
@@ -159,15 +180,12 @@ export function render(t){
   for(let j=0;j<PN;j++,k++){let q=(t-o.n.t)/.75;const life=.45+.55*rnd(i,j+.3),x=v||q<1&&q>=0?q/life:2;const al=x>=0&&x<1?(1-x)*(.25+.75*rnd(i+9,j)):0;const an=rnd(i+3,j)*6.283,sp=.5+2.1*rnd(i+5,j),e=1-Math.pow(1-Math.min(Math.max(x,0),1),2);
    pp[k*3]=X(o.n.lane)+Math.cos(an)*sp*e;pp[k*3+1]=.35+(1+2.4*rnd(i+7,j))*e-1.1*e*e;pp[k*3+2]=Math.sin(an)*sp*e*.8;pc[k*4]=c.r;pc[k*4+1]=c.g;pc[k*4+2]=c.b;pc[k*4+3]=al;}});
  pg.attributes.position.needsUpdate=pg.attributes.color.needsUpdate=true;
- const tut=Math.min(1,Math.max(0,(3.7-t)/.4));
- thumbs.forEach(o=>{const mine=chart.filter(n=>n.h===o.h),nx=mine.find(n=>n.t+n.d+.12>t)||mine.at(-1),pi=mine.indexOf(nx)-1,pv=mine[pi]||nx;const s=Math.min(1,Math.max(0,1-(nx.t-t)/.32)),e=s*s*(3-2*s);
+ const tut=Math.min(1,Math.max(0,(TUT_END*B-t)/.4));
+ thumbs.forEach(o=>{const mine=chart.filter(n=>n.h===o.h&&n.b<TUT_END),nx=mine.find(n=>n.t+n.d+.12>t)||mine.at(-1),pi=mine.indexOf(nx)-1,pv=mine[pi]||nx;const s=Math.min(1,Math.max(0,1-(nx.t-t)/.32)),e=s*s*(3-2*s);
   o.o.visible=tut>0;o.o.position.set(X(pv.lane)+(X(nx.lane)-X(pv.lane))*e,.28+.55*Math.min(1,Math.abs(t-nx.t)/.18),.12);o.mats.forEach(m=>m.uniforms.o.value=tut)});
- const done=chart.filter(n=>n.t<=t);let sc=0;done.forEach(n=>sc+=50+(n.d?Math.floor(Math.min(1,(t-n.t)/n.d)*100):0));
- $('score').textContent=sc.toLocaleString('en-US');$('combo').textContent=done.length>1?`${done.length} combo`:'';
- $('intro').innerHTML=t<1.7?'Play it without<br>touching the screen':'';
- const dbl=pairs.find(p=>p.t-t<.55&&t-p.t<.2)||0,hold=chart.find(n=>n.d&&t>n.t-.4&&t<n.t+n.d);const cue=$('cue');cue.textContent=dbl?'Together!':hold?'Hold':'';cue.style.color=!dbl&&hold?T[hold.h]:'';
+ hud(t);
  comp.render();
 }
 const sc=q.get('scale');if(sc)stage.style.transform=`scale(${sc})`;
-if(q.has('t'))render(+q.get('t'));else{const t0=performance.now();const L=()=>{render(((performance.now()-t0)/1000)%13);requestAnimationFrame(L)};L()}
-window.renderAt=render;window.ready=true;
+if(q.has('t'))render(+q.get('t'));else{const t0=performance.now();const L=()=>{render(((performance.now()-t0)/1000)%(END*B));requestAnimationFrame(L)};L()}
+window.renderAt=render;window.duration=END*B;window.ready=true;
