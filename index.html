@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt"><meta charset="utf-8"><title>Piano 3D</title>
-<link rel="stylesheet" href="node_modules/@fontsource/unbounded/500.css"><link rel="stylesheet" href="node_modules/@fontsource/unbounded/800.css">
+<link rel="stylesheet" href="node_modules/@fontsource/rubik-dirt/400.css"><link rel="stylesheet" href="node_modules/@fontsource/anton/400.css"><link rel="stylesheet" href="node_modules/@fontsource/unbounded/500.css"><link rel="stylesheet" href="node_modules/@fontsource/unbounded/800.css">
 <style>
 html,body{margin:0;background:#000;overflow:hidden}
 #stage{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Unbounded;color:#fff;transform-origin:0 0}
@@ -14,6 +14,9 @@ i{font-style:normal;display:block}b{display:block}
 .ind b{font-weight:800;font-size:64px;line-height:1.1;letter-spacing:-2px}.ind i{font-weight:500;font-size:31px;margin-top:4px}#indL{left:110px}#indR{right:110px}
 #tip{top:528px}#tip b{font-weight:800;font-size:36px;letter-spacing:-1px}#tip i{font-weight:500;font-size:25px;margin-top:4px}
 .dream{color:#2b1640!important}.dream .ind,.dream #cue,.dream #tip{color:#fff}.dream #cue,.dream #tip{text-shadow:0 4px 40px #4a1f6ecc,0 2px 8px #4a1f6e99}
+/* tema pesado */
+.tox b,.tox #score,.tox #combo{font-family:"Rubik Dirt"!important;font-weight:400!important;letter-spacing:0!important;text-transform:uppercase}.tox #score{font-size:104px}.tox #combo{font-size:36px}
+.tox #msg b{line-height:.95}.tox .ind{border-radius:10px;border-width:7px}.tox .ind b{font-size:76px}.tox #ask{border-radius:10px;background:#ffcf14;color:#0b0a08}.tox #tip b{font-size:50px}.tox #cue b{font-size:78px}.tox #cardin>b{font-size:120px}.tox #ask b{font-size:56px}
 #card{position:absolute;inset:0;background:linear-gradient(#0000 24%,#02040bcc 38%,#02040bdd 72%,#0000 92%);text-align:center}
 #cardin{position:absolute;top:640px;left:0;width:1080px}#cardin>b{font-weight:800;font-size:98px;line-height:1.08;letter-spacing:-4px}#cardin>i{font-weight:500;font-size:42px;margin-top:22px}
 #ask{display:inline-block;margin:64px 0 34px;padding:26px 58px 30px;border-radius:44px;background:#fff;color:#0a0e1a}#ask b{font-weight:800;font-size:48px;letter-spacing:-2px}#ask i{font-weight:500;font-size:29px;margin-top:4px}#arrow{display:block;margin:0 auto}
